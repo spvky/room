@@ -14,8 +14,9 @@ draw_int_grid :: () {
     for <y: 0..WORLD_HEIGHT - 1 {
         for x: 0..WORLD_WIDTH - 1 {
             coord := Coord.{xx x, xx y};
+            tile := check_world_collision_tile_value(coord);
+            if tile != .WALL then continue;
             nt := check_world_auto_tile_value(coord);
-            if nt == 0 then continue;
             pos := Vector2.{xx x * TILE_SIZE, xx y * TILE_SIZE} + (Vector2.{TILE_SIZE, TILE_SIZE} / 2);
             position, extents := cam_relative_pos_extents(pos, .{TILE_SIZE, TILE_SIZE});
             draw_tile(position, extents, nt);
@@ -24,6 +25,8 @@ draw_int_grid :: () {
 }
 
 quad_from_neighbors :: (nt: Neighboring_Tiles, atlas: *Sprite_Atlas) -> UV_Quad #expand {
+    // Isolated
+    if nt == 0 return uv_quad_from_atlas(atlas, 35);
     // Fill
     if nt & FILL_MASK == FILL_MASK return uv_quad_from_atlas(atlas, 17);
 

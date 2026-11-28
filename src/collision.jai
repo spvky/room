@@ -458,6 +458,21 @@ line_intersection_test :: (a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> Ve
     return Vector2.{}, false;
 }
 
+ray_aabb_intersection :: (origin: Vector2, direction: Vector2, aabb: Bounding_Box) -> bool, float {
+    bb_min := aabb.center - (aabb.extents / 2);
+    bb_max := aabb.center + (aabb.extents / 2);
+
+    entry := Vector2.{(bb_min.x - origin.x) / direction.x, (bb_min.y - origin.y) / direction.y};
+    exit := Vector2.{(bb_max.x - origin.x) / direction.x, (bb_max.y - origin.y) / direction.y};
+
+    near := max(min(entry.x, exit.x), min(entry.y, exit.y));
+    far := min(max(entry.x, exit.x), max(entry.y, exit.y));
+
+    if far < 0 return false, -1; // No hit, aabb_is behind
+    if near > far return false, -1; // No hit, miss
+    return true, ifx near < 0 then far else near;
+}
+
 line_orientation :: (a: Vector2, b: Vector2, c: Vector2) -> s8 {
     val := (b.y - a.y) * (c.x - b.x) - (b.x - a.x) * (c.y - b.y);
     if val == 0 return 0;

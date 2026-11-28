@@ -121,12 +121,11 @@ solve_physical_collision :: (a: *Entity, b: *Entity) {
         if pairing(.PLAYER_HEAD_COLLIDER, .WALL) {
             player_head, wall := sort(.PLAYER_HEAD_COLLIDER, .WALL);
             is_oneway := entity_has_props(wall, .ONE_WAY);
-            if !is_oneway {
-                if x_dot > 0 then set_player_timer_value(.SPRINT, 0);
-                player := entity_get(player_head.parent);
-                if player {
-                    entity_kinematic_push(player, wall, collision);
-                }
+            if is_oneway return;
+            if x_dot > 0 then set_player_timer_value(.SPRINT, 0);
+            player := entity_get(player_head.parent);
+            if player {
+                entity_kinematic_push(player, wall, collision);
             }
         }
 
@@ -139,10 +138,10 @@ solve_physical_collision :: (a: *Entity, b: *Entity) {
             if player {
                 player_not_falling := player.velocity.y >= 0;
                 should_ignore := is_oneway && (player_not_falling || player_holding_down || is_below_wall);
-                if !should_ignore {
-                    if x_dot > 0 then set_player_timer_value(.SPRINT, 0);
-                    entity_kinematic_push(player, wall, collision);
-                }
+                if should_ignore then return;
+
+                if x_dot > 0 then set_player_timer_value(.SPRINT, 0);
+                entity_kinematic_push(player, wall, collision);
             }
         }
 
