@@ -3,6 +3,7 @@ DISPLAY_HEIGHT :: #run cast(s32)((cast(float32)TILE_SIZE * 22.5)); // 180;
 
 Render_Settings :: struct {
     gameplay_texture: Texture;
+    map_screen_texture: Texture;
     physical: Display_Info;
     digital: Display_Info;
     gameplay: Display_Info;
@@ -68,6 +69,7 @@ init_render_settings :: () {
         rs.window = create_window(rs.physical.width, rs.physical.height, "Room");
         set_render_target(rs.window);
         rs.gameplay_texture = texture_create_render_target(rs.gameplay.width, rs.gameplay.height, xx 4, .No_Skip_Mipmaps);
+        rs.map_screen_texture = texture_create_render_target(rs.digital.width, rs.digital.height, xx 4, .No_Skip_Mipmaps);
         context.render_settings = rs;
     }
 }

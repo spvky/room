@@ -36,13 +36,73 @@ init_rooms :: () {
     rooms_refresh();
 }
 
+render_map_grid :: () {
+    set_shader_for_color(true);
+    top := get_screen_line(0.88, .Y, .DIGITAL);
+    bottom := get_screen_line(0.025, .Y, .DIGITAL);
+    grid_length := top - bottom;
+    tile_height := (grid_length) / 10;
+
+    center_x := get_screen_line(0.75, .X, .DIGITAL);
+
+    left := center_x - (grid_length * 0.5);
+    right := center_x + (grid_length * 0.5);
+
+    for 0..MAP_HEIGHT {
+        x := (xx it * tile_height) + left;
+        y := (xx it * tile_height) + bottom;
+
+        immediate_quad(
+                       .{left, y + 1.5},
+                       .{left, y - 1.5},
+                       .{right, y - 1.5},
+                       .{right, y + 1.5},
+                       .{0, 0, 0, 1});
+
+        immediate_quad(
+                       .{x - 1.5, top},
+                       .{x - 1.5, bottom},
+                       .{x + 1.5, bottom},
+                       .{x + 1.5, top},
+                       .{0, 0, 0, 1});
+    }
+}
+
 render_map_placement_scene :: () {
-    render_grid();
+    set_render_target(*context.render_settings.map_screen_texture);
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_NEAREST);
+    GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_NEAREST);
+    clear_render_target(0.3, 0.1, 0.5, 1);
+    // render_grid();
+    render_map_grid();
     render_map_placed_room_cards();
     render_map_placement_cursor();
     render_selected_room();
     render_map_placement_ui();
     render_map_screen_controls();
+
+    set_render_target(context.render_settings.window);
+    set_shader_for_images(*context.render_settings.map_screen_texture);
+
+    rs := context.render_settings;
+
+    center_x := (cast(float)rs.physical.width / 2.0);
+    half_x := (cast(float)rs.digital.width / 2.0);
+    left := center_x - half_x;
+    right := center_x + half_x;
+
+    center_y := (cast(float)rs.physical.height / 2.0);
+    half_y := (cast(float)rs.digital.height / 2.0);
+    top := center_y - half_y;
+    bot := center_y + half_y;
+
+    sv: [4]Vector2;
+    sv[0] = .{left, top};
+    sv[1] = .{right, top};
+    sv[2] = .{right, bot};
+    sv[3] = .{left, bot};
+
+    immediate_quad(sv[0], sv[1], sv[2], sv[3], .{1, 1, 1, 1});
 }
 
 render_map_placement_cursor :: () {
