@@ -90,16 +90,70 @@ render_map_grid :: () {
     }
 }
 
+render_map_cursor :: () {
+    using context.map_screen_state;
+
+    selected_coord_idx := coord_to_index(cursor_position, .MAP);
+
+    left := grid_left + (xx cursor_position.x * tile_length);
+    right := left + tile_length;
+    bot := grid_bot + (xx cursor_position.y * tile_length);
+    top := bot + tile_length;
+
+    display_cursor := context.map.occupied[selected_coord_idx] || available_rooms.count <= 0;
+
+    if display_cursor {
+        set_shader_for_images(*context.atlas.industrial_atlas.texture);
+        uv_quad := uv_quad_from_atlas(*context.atlas.industrial_atlas, 41);
+
+        immediate_quad(
+                       .{left, top},
+                       .{left, bot},
+                       .{right, bot},
+                       .{right, top},
+                       .{1, 1, 1, 1},
+                       uv_quad[0],
+                       uv_quad[1],
+                       uv_quad[2],
+                       uv_quad[3]);
+    } else {
+        room_to_display := get_room_at_wrapping_index(selected_idx);
+        if room_to_display {
+            set_shader_for_images(*room_to_display.texture);
+            rot := cast(float)cursor_rotation * (PI / 2);
+            p: [4]Vector2;
+            p[0] = .{left, bot};
+            p[1] = .{right, bot};
+            p[2] = .{right, top};
+            p[3] = .{left, top};
+
+            pos := Vector2.{(left + right) / 2, (top + bot) / 2};
+
+            for 0..3 {
+                p[it] -= pos;
+                p[it] = rotate(p[it], rot);
+                p[it] += pos;
+            }
+            immediate_quad(
+                           p[0],
+                           p[1],
+                           p[2],
+                           p[3],
+                           .{1, 1, 1, 1});
+        }
+    }
+}
+
 render_map_placement_scene :: () {
     set_render_target(*context.render_settings.map_screen_texture);
     GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_NEAREST);
     GL.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_NEAREST);
     clear_render_target(0.3, 0.1, 0.5, 1);
-    // render_grid();
     render_map_grid();
     render_map_placed_room_cards();
-    render_map_placement_cursor();
-    render_selected_room();
+    render_map_cursor();
+    // render_selected_room();
+    render_map_selected_room();
     render_map_placement_ui();
     render_map_screen_controls();
 
@@ -127,41 +181,45 @@ render_map_placement_scene :: () {
     immediate_quad(sv[0], sv[1], sv[2], sv[3], .{1, 1, 1, 1});
 }
 
-render_map_placement_cursor :: () {
-    sprite_to_render: Sprite;
-    color: Vector4;
-    if context.map_screen_state.cursor_state == {
-    case .PLACE;
-        coord_idx := coord_to_index(context.map_screen_state.cursor_position, .MAP);
-        if context.map.occupied[coord_idx] {
-            color = .{1, 0, 0, 0.5};
-        } else {
-            color = .{1, 1, 1, 0.5};
-        }
-        room := get_room_at_wrapping_index(context.map_screen_state.selected_idx);
-        sprite_to_render = make_sprite(*room.texture);
-    case .SELECT;
-        sprite_to_render = make_sprite(*context.atlas.map_cursor);
-        color = .{1, 1, 1, 1};
-    }
-
-    left, right, bot, top := render_boundaries_from_cell(context.map_screen_state.cursor_position);
-    rot := cast(float32)context.map_screen_state.cursor_rotation * (PI / 2);
-    pos := Vector2.{(left + right) / 2, (top + bot) / 2};
-    size := Vector2.{right - left, top - bot};
-    render_sprite(*sprite_to_render, pos, size, rotation = rot, color = color);
-}
-
 render_map_placed_room_cards :: () {
+    using context.map_screen_state;
     for context.map.placed_room_cards {
-        room := get_room_from_hash(it.room_hash);
-        room_sprite := make_sprite(*room.texture);
+        room_to_display := get_room_from_hash(it.room_hash);
 
-        left, right, bot, top := render_boundaries_from_cell(it.coord);
-        rot := cast(float32)it.rotation * (PI / 2);
-        pos := Vector2.{(left + right) / 2, (top + bot) / 2};
-        size := Vector2.{right - left, top - bot};
-        render_sprite(*room_sprite, pos, size, rotation = rot, color = .{1, 1, 1, 1});
+        if room_to_display {
+            left := grid_left + (xx it.coord.x * tile_length);
+            right := left + tile_length;
+            bot := grid_bot + (xx it.coord.y * tile_length);
+            top := bot + tile_length;
+            rot := cast(float32)it.rotation * (PI / 2);
+            pos := Vector2.{(left + right) / 2, (top + bot) / 2};
+
+            set_shader_for_images(*room_to_display.texture);
+
+            p: [4]Vector2;
+            p[0] = .{left, bot};
+            p[1] = .{right, bot};
+            p[2] = .{right, top};
+            p[3] = .{left, top};
+
+            for 0..3 {
+                p[it] -= pos;
+                p[it] = rotate(p[it], rot);
+                p[it] += pos;
+            }
+            immediate_quad(
+                           p[0],
+                           p[1],
+                           p[2],
+                           p[3],
+                           .{1, 1, 1, 1});
+        }
+
+        // left, right, bot, top := render_boundaries_from_cell(it.coord);
+        // rot := cast(float32)it.rotation * (PI / 2);
+        // pos := Vector2.{(left + right) / 2, (top + bot) / 2};
+        // size := Vector2.{right - left, top - bot};
+        // render_sprite(*room_sprite, pos, size, rotation = rot, color = .{1, 1, 1, 1});
     }
 }
 
@@ -300,7 +358,7 @@ rotate_map_selected_room :: () {
     context.map_screen_state.cursor_rotation = new_rot;
 }
 
-map_tile_occupied :: inline (c: Coord) -> bool {
+map_tile_occupied :: (c: Coord) -> bool #expand {
     return context.map.occupied[coord_to_index(c, .MAP)];
 }
 
@@ -311,6 +369,101 @@ get_room_card_under_cursor :: () -> *Room_Card, bool {
         if it.coord == coord return it, true;
     }
     return null, false;
+}
+
+render_map_selected_room :: () {
+    using context.map_screen_state;
+
+    display_preview: bool;
+    hovering_over_placed_room := map_tile_occupied(cursor_position);
+    has_room_selected := available_rooms.count > 0;
+
+    if hovering_over_placed_room || has_room_selected {
+        display_preview = true;
+    }
+
+    // print("Preview: %\nHovering Over: %\nHas Selected Room:%\n", display_preview, hovering_over_placed_room, has_room_selected);
+
+    if display_preview {
+        room_to_display: *Room;
+        rotation: float;
+        if hovering_over_placed_room {
+            for context.map.placed_room_cards {
+                if cursor_position == it.coord {
+                    room := get_room_from_hash(it.room_hash);
+                    if room {
+                        room_to_display = room;
+                        rotation = cast(float)it.rotation * (PI / 2);
+                    }
+                }
+            }
+        } else if has_room_selected {
+            // print("There are selectable rooms\n");
+            room := get_room_at_wrapping_index(selected_idx);
+            if room {
+                room_to_display = room;
+                rotation = cast(float)cursor_rotation * (PI / 2);
+            }
+        }
+
+        if room_to_display {
+            set_shader_for_images(*room_to_display.texture);
+            left := get_screen_line(0.1, .X, .DIGITAL);
+            right := get_screen_line(0.4, .X, .DIGITAL);
+            bot := get_screen_line(0.1, .Y, .DIGITAL);
+            top := bot + (right - left);
+
+            p: [4]Vector2;
+            p[0] = .{left, bot};
+            p[1] = .{right, bot};
+            p[2] = .{right, top};
+            p[3] = .{left, top};
+
+            pos := Vector2.{(left + right) / 2, (top + bot) / 2};
+
+            for 0..3 {
+                p[it] -= pos;
+                p[it] = rotate(p[it], rotation);
+                p[it] += pos;
+            }
+            immediate_quad(
+                           p[0],
+                           p[1],
+                           p[2],
+                           p[3],
+                           .{1, 1, 1, 1});
+        }
+    }
+
+    // should_render: bool;
+    // sprite: Sprite;
+    // rotation: float;
+    // 
+    // if context.map_screen_state.cursor_state == {
+    // case .PLACE;
+    //     room := get_room_at_wrapping_index(context.map_screen_state.selected_idx);
+    //     rotation = cast(float32)context.map_screen_state.cursor_rotation * (PI / 2);
+    //     if room {
+    //         sprite = make_sprite(*room.texture);
+    //         should_render = true;
+    //     }
+    // case .SELECT;
+    //     card, ok := get_room_card_under_cursor();
+    //     if ok {
+    //         room := table_find_pointer(context.room_table, card.room_hash);
+    //         rotation = cast(float32)card.rotation * (PI / 2);
+    //         if room {
+    //             sprite = make_sprite(*room.texture);
+    //             should_render = true;
+    //         }
+    //     }
+    // }
+    // 
+    // if should_render {
+    //     position := Vector2.{325, 350};
+    //     size := Vector2.{580, 580};
+    //     render_sprite(*sprite, position, size, rotation = rotation);
+    // }
 }
 
 render_selected_room :: () {
