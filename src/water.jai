@@ -45,6 +45,9 @@ calculate_water_flow :: (entity: *Entity) {
     }
 }
 
+set_child_volume_boundary :: () {
+}
+
 handle_water_nodes :: () {
     for *context.entities {
         if (it.tag != .WATER_PIPE && it.tag != .WATER_NODE_FALLING && it.tag != .WATER_NODE_GROUND) continue;

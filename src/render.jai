@@ -317,6 +317,7 @@ recalc_display_values :: () {
             rs.digital.width = it.width;
             rs.digital.height = cast(s32)((cast(float)rs.digital.width) * (9.0 / 16.0));
         }
+        update_map_screen_ui_values();
     }
 }
 

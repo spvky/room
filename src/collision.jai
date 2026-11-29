@@ -458,6 +458,7 @@ line_intersection_test :: (a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> Ve
     return Vector2.{}, false;
 }
 
+// Slab ray method
 ray_aabb_intersection :: (origin: Vector2, direction: Vector2, aabb: Bounding_Box) -> bool, float {
     bb_min := aabb.center - (aabb.extents / 2);
     bb_max := aabb.center + (aabb.extents / 2);

@@ -49,8 +49,7 @@ init :: () {
     init_textures();
     init_animations();
     init_entities();
-    init_rooms();
-    init_map();
+    init_map_screen();
     init_input();
     init_world();
     init_collision_tables();

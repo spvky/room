@@ -10,6 +10,14 @@ Map_Screen_State :: struct {
     cursor_rotation: u8;
     available_rooms: [..]u32;
     cursor_state: Map_Cursor_State;
+
+    // UI Values
+    grid_top: float;
+    grid_bot: float;
+    grid_left: float;
+    grid_right: float;
+    grid_length: float;
+    tile_length: float;
 }
 
 Map_Cursor_State :: enum {
@@ -29,41 +37,55 @@ Map_Direction :: enum {
 #add_context map_screen_state: *Map_Screen_State;
 #add_context world: *World;
 
-init_rooms :: () {
+init_map_screen :: () {
     if !context.room_table {
         context.room_table = New(Table(u32, Room));
     }
+
+    if !context.map_screen_state {
+        context.map_screen_state = New(Map_Screen_State);
+    }
+
+    if !context.map {
+        context.map = New(Map);
+    }
+
     rooms_refresh();
+    map_refresh();
+    update_map_screen_ui_values();
+}
+
+update_map_screen_ui_values :: () {
+    mss := context.map_screen_state;
+    mss.grid_top = get_screen_line(0.88, .Y, .DIGITAL);
+    mss.grid_bot = get_screen_line(0.025, .Y, .DIGITAL);
+    mss.grid_length = mss.grid_top - mss.grid_bot;
+    mss.tile_length = (mss.grid_length) / 10;
+    center_x := get_screen_line(0.75, .X, .DIGITAL);
+    mss.grid_left = center_x - (mss.grid_length * 0.5);
+    mss.grid_right = center_x + (mss.grid_length * 0.5);
 }
 
 render_map_grid :: () {
     set_shader_for_color(true);
-    top := get_screen_line(0.88, .Y, .DIGITAL);
-    bottom := get_screen_line(0.025, .Y, .DIGITAL);
-    grid_length := top - bottom;
-    tile_height := (grid_length) / 10;
-
-    center_x := get_screen_line(0.75, .X, .DIGITAL);
-
-    left := center_x - (grid_length * 0.5);
-    right := center_x + (grid_length * 0.5);
+    using context.map_screen_state;
 
     for 0..MAP_HEIGHT {
-        x := (xx it * tile_height) + left;
-        y := (xx it * tile_height) + bottom;
+        x := (xx it * tile_length) + grid_left;
+        y := (xx it * tile_length) + grid_bot;
 
         immediate_quad(
-                       .{left, y + 1.5},
-                       .{left, y - 1.5},
-                       .{right, y - 1.5},
-                       .{right, y + 1.5},
+                       .{grid_left, y + 1.5},
+                       .{grid_left, y - 1.5},
+                       .{grid_right, y - 1.5},
+                       .{grid_right, y + 1.5},
                        .{0, 0, 0, 1});
 
         immediate_quad(
-                       .{x - 1.5, top},
-                       .{x - 1.5, bottom},
-                       .{x + 1.5, bottom},
-                       .{x + 1.5, top},
+                       .{x - 1.5, grid_top},
+                       .{x - 1.5, grid_bot},
+                       .{x + 1.5, grid_bot},
+                       .{x + 1.5, grid_top},
                        .{0, 0, 0, 1});
     }
 }
@@ -148,17 +170,6 @@ rooms_refresh :: () {
         table_reset(context.room_table);
     }
     load_all_rooms();
-}
-
-init_map :: () {
-    if !context.map_screen_state {
-        context.map_screen_state = New(Map_Screen_State);
-    }
-
-    if !context.map {
-        context.map = New(Map);
-    }
-    map_refresh();
 }
 
 map_refresh :: () {
