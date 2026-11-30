@@ -56,14 +56,18 @@ init_map_screen :: () {
 }
 
 update_map_screen_ui_values :: () {
+    line_type := Screen_Kind.MAP;
     mss := context.map_screen_state;
-    mss.grid_top = get_screen_line(0.88, .Y, .DIGITAL);
-    mss.grid_bot = get_screen_line(0.025, .Y, .DIGITAL);
+    mss.grid_top = get_screen_line(0.88, .Y, line_type);
+    mss.grid_bot = get_screen_line(0.025, .Y, line_type);
     mss.grid_length = mss.grid_top - mss.grid_bot;
     mss.tile_length = (mss.grid_length) / 10;
-    center_x := get_screen_line(0.75, .X, .DIGITAL);
+    center_x := get_screen_line(0.75, .X, line_type);
     mss.grid_left = center_x - (mss.grid_length * 0.5);
     mss.grid_right = center_x + (mss.grid_length * 0.5);
+
+    using mss;
+    print("Left: %\nRight: %\n Top: %\n Bot: %\n", grid_left, grid_right, grid_top, grid_bot);
 }
 
 render_map_grid :: () {
@@ -382,8 +386,6 @@ render_map_selected_room :: () {
         display_preview = true;
     }
 
-    // print("Preview: %\nHovering Over: %\nHas Selected Room:%\n", display_preview, hovering_over_placed_room, has_room_selected);
-
     if display_preview {
         room_to_display: *Room;
         rotation: float;
@@ -408,9 +410,10 @@ render_map_selected_room :: () {
 
         if room_to_display {
             set_shader_for_images(*room_to_display.texture);
-            left := get_screen_line(0.1, .X, .DIGITAL);
-            right := get_screen_line(0.4, .X, .DIGITAL);
-            bot := get_screen_line(0.1, .Y, .DIGITAL);
+            line_type := Screen_Kind.MAP;
+            left := get_screen_line(0.0125, .X, line_type);
+            right := get_screen_line(0.4, .X, line_type);
+            bot := get_screen_line(0.0125, .Y, line_type);
             top := bot + (right - left);
 
             p: [4]Vector2;

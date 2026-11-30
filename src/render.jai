@@ -6,6 +6,7 @@ Render_Settings :: struct {
     map_screen_texture: Texture;
     physical: Display_Info;
     digital: Display_Info;
+    map: Display_Info;
     gameplay: Display_Info;
     window: Window_Type;
     should_close: bool;
@@ -26,6 +27,7 @@ Screen_Kind :: enum {
     PHYSICAL;
     GAMEPLAY;
     DIGITAL;
+    MAP;
 }
 
 get_screen_line :: (percentage: float, axis: Screen_Axis, kind: Screen_Kind) -> float {
@@ -53,6 +55,13 @@ get_screen_line :: (percentage: float, axis: Screen_Axis, kind: Screen_Kind) -> 
         case .Y;
             margin = percentage * (cast(float)rs.gameplay.height);
         }
+    case .MAP;
+        if axis == {
+        case .X;
+            margin = percentage * (cast(float)rs.map.width);
+        case .Y;
+            margin = percentage * (cast(float)rs.map.height);
+        }
     }
     return margin;
 }
@@ -64,6 +73,7 @@ init_render_settings :: () {
         rs := New(Render_Settings);
         rs.physical = Display_Info.{1920, 1080, .{0, 0, 0, 1}};
         rs.digital = Display_Info.{1920, 1080, .{0, 0, 0, 1}};
+        rs.map = Display_Info.{1920, 1080, .{0, 0, 0, 1}};
         rs.gameplay = Display_Info.{cast(s32)(TILE_SIZE * 40), cast(s32)((cast(float32)TILE_SIZE * 22.5)), .{0.2, 0.1, 0.5, 1}};
 
         rs.window = create_window(rs.physical.width, rs.physical.height, "Room");
