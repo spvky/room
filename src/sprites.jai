@@ -40,7 +40,7 @@ draw_one_tile_entity :: (entity: *Entity) {
         room_ptr := table_find_pointer(context.room_table, entity.room_pickup_hash);
         if room_ptr {
             pos.y += 4 + context.camera.zoom * 4.0 * cast(float32)sin(last_time * 4);
-            uvs = uv_quad_from_atlas(atlas, 25);
+            uvs = uv_quad_from_atlas(atlas, 42);
             has_been_picked_up := room_ptr.flags & .PICKED_UP == .PICKED_UP;
             if has_been_picked_up {
                 color = .{1, 1, 1, 0.2};

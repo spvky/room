@@ -32,12 +32,17 @@ Map_Direction :: enum {
     NORTH;
 }
 
+#add_context new_room_table: *Table(u64, Room);
 #add_context room_table: *Table(u32, Room);
 #add_context map: *Map;
 #add_context map_screen_state: *Map_Screen_State;
 #add_context world: *World;
 
 init_map_screen :: () {
+    if !context.new_room_table {
+        context.new_room_table = New(Table(u64, Room));
+    }
+
     if !context.room_table {
         context.room_table = New(Table(u32, Room));
     }
@@ -159,6 +164,7 @@ render_map_placement_scene :: () {
     // render_selected_room();
     render_map_selected_room();
     render_map_placement_ui();
+    render_map_available_rooms();
     render_map_screen_controls();
 
     set_render_target(context.render_settings.window);
@@ -218,13 +224,10 @@ render_map_placed_room_cards :: () {
                            p[3],
                            .{1, 1, 1, 1});
         }
-
-        // left, right, bot, top := render_boundaries_from_cell(it.coord);
-        // rot := cast(float32)it.rotation * (PI / 2);
-        // pos := Vector2.{(left + right) / 2, (top + bot) / 2};
-        // size := Vector2.{right - left, top - bot};
-        // render_sprite(*room_sprite, pos, size, rotation = rot, color = .{1, 1, 1, 1});
     }
+}
+
+render_map_available_rooms :: () {
 }
 
 rooms_refresh :: () {
@@ -400,7 +403,6 @@ render_map_selected_room :: () {
                 }
             }
         } else if has_room_selected {
-            // print("There are selectable rooms\n");
             room := get_room_at_wrapping_index(selected_idx);
             if room {
                 room_to_display = room;
@@ -412,7 +414,7 @@ render_map_selected_room :: () {
             set_shader_for_images(*room_to_display.texture);
             line_type := Screen_Kind.MAP;
             left := get_screen_line(0.0125, .X, line_type);
-            right := get_screen_line(0.4, .X, line_type);
+            right := get_screen_line(0.3, .X, line_type);
             bot := get_screen_line(0.0125, .Y, line_type);
             top := bot + (right - left);
 
@@ -437,36 +439,6 @@ render_map_selected_room :: () {
                            .{1, 1, 1, 1});
         }
     }
-
-    // should_render: bool;
-    // sprite: Sprite;
-    // rotation: float;
-    // 
-    // if context.map_screen_state.cursor_state == {
-    // case .PLACE;
-    //     room := get_room_at_wrapping_index(context.map_screen_state.selected_idx);
-    //     rotation = cast(float32)context.map_screen_state.cursor_rotation * (PI / 2);
-    //     if room {
-    //         sprite = make_sprite(*room.texture);
-    //         should_render = true;
-    //     }
-    // case .SELECT;
-    //     card, ok := get_room_card_under_cursor();
-    //     if ok {
-    //         room := table_find_pointer(context.room_table, card.room_hash);
-    //         rotation = cast(float32)card.rotation * (PI / 2);
-    //         if room {
-    //             sprite = make_sprite(*room.texture);
-    //             should_render = true;
-    //         }
-    //     }
-    // }
-    // 
-    // if should_render {
-    //     position := Vector2.{325, 350};
-    //     size := Vector2.{580, 580};
-    //     render_sprite(*sprite, position, size, rotation = rotation);
-    // }
 }
 
 render_selected_room :: () {

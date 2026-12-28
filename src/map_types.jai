@@ -41,6 +41,24 @@ Coord_Kind :: enum u8 {
     WORLD;
 }
 
+// May do a room ID here instead of a string something like
+// Area_Enum (u8)
+// Room_Enum (u16) and read them as a u16 hash
+
+Map_Region :: enum u32 {
+    STARTING :: 1 << 0;
+    TIME_LOST_CHAMBER :: 1 << 1;
+}
+
+Room_Id :: struct {
+    region: Map_Region;
+    room_number: u32;
+}
+
+operator == :: (a: Room_Id, b: Room_Id) -> bool {
+    return (cast(*u64)*a).* == (cast(*u64)*b).*;
+}
+
 Room :: struct {
     name: string;
     flags: Room_Flags;

@@ -81,3 +81,9 @@ rooms with a BG door allow transitioning between the back and frontside, could i
 Should you have to take rooms with you physically? or should they all be uploaded to the system and accessible from any terminal?
 
 to simplify, always put backside doors in the center of the room
+
+12/28/2026 12:04:05 PM
+new room table should use the casted u64 of the room id to identify it
+rooms should save under "/<area name>/<room_number_in_hex>"
+to make a new room, look in the folder for the chosen area, find the highest room number and shift by one
+
