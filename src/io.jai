@@ -50,6 +50,54 @@ save_room :: (r: Room) {
     generate_room_png(*r, img_path);
 }
 
+save_room_old :: (r: Room) {
+    is_static := r.flags & .STATIC == .STATIC;
+    subdir: string = ifx is_static "static" else "placeable";
+    path := tprint("%/%/%.room", ROOMS_PATH, subdir, r.name);
+    replace_chars(path, " ", #char "_");
+    file, ok := file_open(path, true);
+    assert(ok, "Failed to open % for writing!\n", path);
+    defer {
+        file_close(*file);
+        print("Finished writing room to %\n", path);
+    }
+
+    // Set room_hash for each entity when saving
+    room_hash := djb2_hash(r.name);
+    for *r.entities {
+        it.room_hash = room_hash;
+    }
+    // Version
+    version: float32 = ASSET_VERSION;
+    success := file_write(*file, *version, size_of(float32));
+    _room_assert("Failed to write room version!");
+    // Flags
+    success = file_write(*file, *r.flags, size_of(Room_Flags));
+    _room_assert("Failed to write room flags!");
+    // Exits
+    success = file_write(*file, *r.exits, size_of(Room_Exits));
+    _room_assert("Failed to write room exits!");
+    // Int Grid
+    success = file_write(*file, *r.int_grid, size_of([ROOM_WIDTH * ROOM_HEIGHT]Collision_Tile));
+    _room_assert("Failed to write int_grid!");
+    // Rune
+    success = file_write(*file, *r.rune, size_of(Rune));
+    _room_assert("Failed to write room rune!");
+    // Map Position
+    success = file_write(*file, *r.static_position, size_of(Coord));
+    _room_assert("Failed to write map position!");
+    // Name
+    success = file_write(*file, *r.name.count, size_of(int));
+    _room_assert("Failed to write name string length for room!");
+    success = file_write(*file, r.name.data, r.name.count);
+    _room_assert("Failed to write room name!");
+    write_entity_manager_to_file(*r.entities, *file);
+
+    img_path := tprint("%/%/%.png", ROOMS_PATH, subdir, r.name);
+    replace_chars(img_path, " ", #char "_");
+    generate_room_png(*r, img_path);
+}
+
 load_room :: (filename: string, static := false) -> Room, bool {
     // Helper for logging loading errors
     subdir: string = ifx static "static" else "placeable";

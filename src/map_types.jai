@@ -59,7 +59,12 @@ operator == :: (a: Room_Id, b: Room_Id) -> bool {
     return (cast(*u64)*a).* == (cast(*u64)*b).*;
 }
 
+id_hash :: (id: Room_Id) -> u64 {
+    return (cast(*u64)*id).*;
+}
+
 Room :: struct {
+    id: Room_Id;
     name: string;
     flags: Room_Flags;
     exits: Room_Exits;
